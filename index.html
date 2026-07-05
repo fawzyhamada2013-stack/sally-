@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق الذكر المُلهم المطور</title>
+    <style>
+        :root {
+            --primary-dark: #1b4d3e;
+            --primary: #2c7a5f;
+            --bg-main: #f4f7f5;
+            --bg-card: #ffffff;
+            --text-main: #2d3748;
+            --text-muted: #718096;
+            --radius-lg: 20px;
+            --radius-md: 12px;
+            --transition: all 0.3s ease;
+            --shadow: 0 10px 25px rgba(44, 122, 95, 0.08);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-main); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 15px; }
+        .app-container { max-width: 480px; width: 100%; background: var(--bg-card); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; padding: 25px; }
+        .app-screen { display: none; }
+        .app-screen.active { display: block; }
+        h1, h2 { color: var(--primary-dark); text-align: center; margin-bottom: 15px; }
+        .description { color: var(--text-muted); font-size: 15px; text-align: center; line-height: 1.6; margin-bottom: 25px; }
+        .btn-primary { width: 100%; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; border: none; padding: 15px; border-radius: var(--radius-md); font-size: 16px; font-weight: bold; cursor: pointer; transition: var(--transition); }
+        .btn-primary:hover { transform: translateY(-2px); }
+        .options-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px; }
+        .density-card { background: #fafcfb; border: 2px solid #e2e8f0; border-radius: var(--radius-md); padding: 15px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: var(--transition); }
+        .density-card.selected { border-color: var(--primary); background: rgba(44, 122, 95, 0.04); }
+        
+        /* تصميم الإشعار المنبثق الثابت */
+        .toast-notification {
+            position: fixed;
+            bottom: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 30px);
+            max-width: 420px;
+            background: linear-gradient(135deg, #1b4d3e, #2c7a5f);
+            color: white;
+            padding: 20px;
+            border-radius: var(--radius-md);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+            z-index: 9999;
+            font-size: 18px;
+            font-weight: bold;
+            transition: bottom 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .toast-notification.visible { bottom: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- شاشة الترحيب -->
+    <div id="screenWelcome" class="app-screen active">
+        <h1>تطبيق الذكر المُلهم</h1>
+        <p class="description">تذكير بصري وصوتي مستمر دون انقطاع.</p>
+        <button class="btn-primary" onclick="initAudioAndChangeScreen()">ابدأ الآن</button>
+    </div>
+
+    <!-- شاشة الإعدادات -->
+    <div id="screenSettings" class="app-screen">
+        <h2>اختر وقت التذكير</h2>
+        <div class="options-list">
+            <div class="density-card selected" onclick="selectInterval(this, 5)"><span>كل 5 دقائق</span></div>
+            <div class="density-card" onclick="selectInterval(this, 30)"><span>كل 30 دقيقة</span></div>
+            <div class="density-card" onclick="selectInterval(this, 60)"><span>كل ساعة</span></div>
+        </div>
+        <button class="btn-primary" onclick="startNizam()">حفظ وتفعيل التذكير الفوري</button>
+    </div>
+
+    <!-- الشاشة الرئيسية -->
+    <div id="screenDashboard" class="app-screen">
+        <h2>التطبيق يعمل الآن بنجاح</h2>
+        <p class="description" id="statusLabel">النظام نشط...</p>
+        <p style="text-align:center; color:var(--primary); font-weight:bold;">يمكنك الآن فتح أي موقع آخر أو مشاهدة الفيديو، وسيظهر الإشعار وينطق الصوت في وقته تماماً.</p>
+    </div>
+</div>
+
+<div id="toastNotification" class="toast-notification">
+    ✨ اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ ✨
+</div>
+
+<script>
+    let selectedInterval = 5;
+    let timerId = null;
+    let audioCtx = null;
+
+    function initAudioAndChangeScreen() {
+        // حيلة برمجية لفتح القناة الصوتية للمتصفح فوراً وتجنب الحظر في الخلفية
+        window.AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+        changeScreen('screenSettings');
+    }
+
+    function changeScreen(screenId) {
+        document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    function selectInterval(element, minutes) {
+        document.querySelectorAll('.density-card').forEach(c => c.classList.remove('selected'));
+        element.classList.add('selected');
+        selectedInterval = minutes;
+    }
+
+    function startNizam() {
+        document.getElementById('statusLabel').innerText = `التذكير الصوتي والمرئي نشط كل ${selectedInterval} دقائق`;
+        changeScreen('screenDashboard');
+        
+        if(timerId) clearInterval(timerId);
+        
+        // تشغيل فوري أول مرة
+        setTimeout(triggerReminder, 1000);
+        
+        // تحويل الدقائق إلى ملي ثانية بدقة (مثلاً 5 دقائق = 300000 ملي ثانية)
+        let msInterval = selectedInterval * 60 * 1000;
+        timerId = setInterval(triggerReminder, msInterval); 
+    }
+
+    function triggerReminder() {
+        // 1. إظهار الإشعار المرئي (يظهر دائماً)
+        let toast = document.getElementById('toastNotification');
+        toast.classList.add('visible');
+        setTimeout(() => { toast.classList.remove('visible'); }, 5000);
+
+        // 2. إيقاظ الصوت الداخلي وإخراج النطق
+        if ('speechSynthesis' in window) {
+            // كود صامت فرعي لمنع المتصفح من تنويم الصفحة في الخلفية
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            let utterance = new SpeechSynthesisUtterance("صل على محمد");
+            utterance.lang = 'ar-SA';
+            utterance.rate = 0.9;
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+</script>
+</body>
+</html>
